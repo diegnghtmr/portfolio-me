@@ -68,7 +68,7 @@ limitations:
   - La API exige If-Match para ciertas actualizaciones administrativas, pero la aplicación web no envía esa cabecera.
   - La lista de validación del formulario siguió mostrando avisos de campos obligatorios después de introducir una descripción válida. La solicitud sí se envió correctamente.
 architecture:
-  system: Gestión de solicitudes académicas
+  system: Academic Triage
   caption: El modelo de chat es opcional y apoya la clasificación y los resúmenes; las recomendaciones de prioridad usan reglas de negocio.
   nodes:
     - id: frontend

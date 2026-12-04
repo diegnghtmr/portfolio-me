@@ -104,8 +104,8 @@ architecture:
       kind: store
       label: File store
       name: Report exports
-      tech: XLSX
-      does: Holds generated spreadsheets for download
+      tech: XLSX / PDF
+      does: Holds generated XLSX and PDF reports
       col: 2
       row: 1
     - id: mail-server
@@ -130,7 +130,7 @@ architecture:
     - from: backend
       to: report-files
       protocol: Files
-      verb: Writes spreadsheets
+      verb: Writes report files
       evidence: https://github.com/diegnghtmr/profundiza-uq-backend/blob/main/internal/reporting/adapter/file/generator.go
     - from: backend
       to: mail-server

@@ -72,7 +72,7 @@ architecture:
       name: savia-web
       repo: savia-web
       tech: Next.js / TypeScript
-      does: Gestiona el acceso y el alta del espacio
+      does: Gestiona cuentas, presupuestos e informes
       col: 0
       row: 0
     - id: mobile
@@ -144,8 +144,8 @@ architecture:
     - from: web
       to: backend
       protocol: HTTP/JSON
-      verb: Envía el alta del espacio
-      evidence: https://github.com/diegnghtmr/savia-web/blob/main/src/lib/onboarding-gateway.ts
+      verb: Envía llamadas del espacio
+      evidence: https://github.com/diegnghtmr/savia-web/blob/main/README.md#architecture
     - from: mobile
       to: backend
       protocol: HTTP

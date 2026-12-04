@@ -59,7 +59,7 @@ const publishedProjects = [
 {"id":"savia","name":"Savia","description":{"en":"Personal finance across web, mobile, API, MCP and CLI.","es":"Finanzas personales con web, móvil, API, MCP y CLI."},"kind":{"en":"Web + mobile + API + MCP + CLI","es":"Web + móvil + API + MCP + CLI"},"categories":["web","api","cli"],"repositories":[{"name":"savia-web","surface":"web","url":"https://github.com/diegnghtmr/savia-web","role":"web"},{"name":"savia-mobile","surface":"web","url":"https://github.com/diegnghtmr/savia-mobile","role":"mobile"},{"name":"savia-backend","surface":"api","url":"https://github.com/diegnghtmr/savia-backend","role":"api"},{"name":"savia-mcp","surface":"cli","url":"https://github.com/diegnghtmr/savia-mcp","role":"mcp"},{"name":"savia-cli","surface":"cli","url":"https://github.com/diegnghtmr/savia-cli","role":"cli","programmingLanguage":"TypeScript"}],"stack":["NestJS/Fastify","Next.js","Expo"],"url":"https://github.com/diegnghtmr/savia-web","live":false,"caseStudy":"https://diegnghtmr.me/en/work/savia/"},
 {"id":"academic-triage","name":"Academic Triage","description":{"en":"Academic request triage over a Java backend contract.","es":"Clasificación de solicitudes académicas sobre un contrato de backend en Java."},"kind":{"en":"Web + API","es":"Web + API"},"categories":["web","api"],"repositories":[{"name":"academic-triage-frontend","surface":"web","url":"https://github.com/diegnghtmr/academic-triage-frontend","role":"web","programmingLanguage":"TypeScript"},{"name":"academic-triage-system","surface":"api","url":"https://github.com/diegnghtmr/academic-triage-system","role":"api","programmingLanguage":"Java"}],"stack":["Angular 20","Java 21","Spring Boot 3.5","MariaDB 11"],"url":"https://github.com/diegnghtmr/academic-triage-frontend","live":false,"caseStudy":"https://diegnghtmr.me/en/work/academic-triage/"},
 {"id":"vale","name":"Vale","description":{"en":"Academic schedule planner with calendar export.","es":"Planificador de horarios académicos con exportación al calendario."},"kind":{"en":"Web app","es":"Aplicación web"},"categories":["web"],"repositories":[{"name":"vale","surface":"web","url":"https://github.com/diegnghtmr/vale","role":"web","programmingLanguage":"TypeScript"}],"stack":["TypeScript","React","Vite","FullCalendar"],"url":"https://github.com/diegnghtmr/vale","live":false,"caseStudy":"https://diegnghtmr.me/en/work/vale/"},
-{"id":"saber-inverso","name":"Saber Inverso","description":{"en":"Estimates Saber 11 scores from a UQ program and weighted admission score, with uncertainty.","es":"Estima puntajes de Saber 11 a partir de un programa de la UQ y su puntaje ponderado de admisión, con incertidumbre."},"kind":{"en":"Web app","es":"Aplicación web"},"categories":["web"],"repositories":[{"name":"saber-inverso","surface":"web","url":"https://github.com/diegnghtmr/saber-inverso","role":"web"}],"stack":["Astro","TypeScript","Python","FastAPI"],"url":"https://github.com/diegnghtmr/saber-inverso","live":false,"caseStudy":"https://diegnghtmr.me/en/work/saber-inverso/"},
+{"id":"saber-inverso","name":"Saber Inverso","description":{"en":"Estimates Saber 11 scores from a UQ program and weighted admission score, with uncertainty.","es":"Estima puntajes de Saber 11 a partir de un programa de la UQ y su puntaje ponderado de admisión, con incertidumbre."},"kind":{"en":"Web + API","es":"Web + API"},"categories":["web"],"repositories":[{"name":"saber-inverso","surface":"web","url":"https://github.com/diegnghtmr/saber-inverso","role":"web"}],"stack":["Astro","TypeScript","Python","FastAPI"],"url":"https://github.com/diegnghtmr/saber-inverso","live":false,"caseStudy":"https://diegnghtmr.me/en/work/saber-inverso/"},
 {"id":"doc-sentinel","name":"doc-sentinel","description":{"en":"CLI that strips document traces and detects prompt injection.","es":"CLI que elimina rastros de documentos y detecta inyecciones de instrucciones."},"kind":{"en":"CLI","es":"CLI"},"categories":["cli"],"repositories":[{"name":"doc-sentinel","surface":"cli","url":"https://github.com/diegnghtmr/doc-sentinel","role":"cli","programmingLanguage":"Python"}],"stack":["Python"],"url":"https://github.com/diegnghtmr/doc-sentinel","live":false,"caseStudy":"https://diegnghtmr.me/en/work/doc-sentinel/"},
 {"id":"resume-maker","name":"resume-maker","description":{"en":"Build pipeline for publishing résumé PDFs.","es":"Flujo de compilación para publicar hojas de vida en PDF."},"kind":{"en":"Build pipeline","es":"Flujo de compilación"},"categories":["cli"],"repositories":[{"name":"resume-maker","surface":"cli","url":"https://github.com/diegnghtmr/resume-maker","role":"pipeline"}],"stack":["LaTeX"],"url":"https://github.com/diegnghtmr/resume-maker","live":false,"caseStudy":"https://diegnghtmr.me/en/work/resume-maker/"},
 {"id":"enterprise-monitoring-stack","name":"Enterprise Monitoring Stack","description":{"en":"Team project for containerized monitoring with redundant storage.","es":"Proyecto en equipo para monitoreo en contenedores con almacenamiento redundante."},"kind":{"en":"Infrastructure","es":"Infraestructura"},"categories":["infra"],"repositories":[{"name":"enterprise-monitoring-stack","surface":"infra","url":"https://github.com/diegnghtmr/enterprise-monitoring-stack","role":"infra"}],"stack":["Docker","RAID 1","LVM","Netdata"],"url":"https://github.com/diegnghtmr/enterprise-monitoring-stack","live":false,"caseStudy":"https://diegnghtmr.me/en/work/enterprise-monitoring-stack/"},
@@ -937,13 +937,13 @@ test("architecture renders accessible responsive SVGs with a store and an extern
 });
 
 test("S26: long system title clears the boundary and nodes in both SVG variants", (t) => {
-  const system = "Gestión de solicitudes académicas";
   const real = diagramSvgs(read(`${caseRoute("es", "academic-triage")}index.html`));
   assert.equal(real.length, 2);
-  for (const svg of real) assertTitleBounds(svg, system);
+  for (const svg of real) assertTitleBounds(svg, "Academic Triage");
 
   // One container with a dependency to its right leaves the smallest
-  // compact system boundary; the real title must still fit inside it.
+  // compact system boundary; a long title must still fit inside it.
+  const system = "Gestión de solicitudes académicas";
   const data = structuredClone(fixtureArchitecture);
   data.system = system;
   data.nodes.splice(1, 1);
@@ -992,6 +992,29 @@ test("paired architecture rejects structural drift between locales", (t) => {
   assert.equal(build.status, 1, build.stdout);
   assert.match(build.stderr, /writing-harness: architecture must agree across locales/);
   for (const extension of ["html", "md"]) assert.ok(!existsSync(join(output, writingDossier(extension))));
+});
+
+test("paired architecture allows localized descriptive node names but rejects tech or repo name drift", (t) => {
+  const localized = structuredClone(fixtureArchitecture);
+  localized.nodes[1].name = "Archivos de reglas";
+  localized.nodes[2].name = "Ejecutor de shell";
+  const ok = archFixture(t, fixtureArchitecture, localized);
+  assertBuilt(ok);
+  const esHtml = ok.read("es/trabajo/writing-harness/index.html");
+  assert.ok(esHtml.includes("Archivos de reglas"));
+  assert.ok(esHtml.includes("Ejecutor de shell"));
+
+  const techDrift = structuredClone(fixtureArchitecture);
+  techDrift.nodes[0].tech = "Node.js";
+  const badTech = archFixture(t, fixtureArchitecture, techDrift);
+  assert.equal(badTech.build.status, 1, badTech.build.stdout);
+  assert.match(badTech.build.stderr, /writing-harness: architecture must agree across locales/);
+
+  const repoNameDrift = structuredClone(fixtureArchitecture);
+  repoNameDrift.nodes[0].name = "arnes-de-escritura";
+  const badRepoName = archFixture(t, fixtureArchitecture, repoNameDrift);
+  assert.equal(badRepoName.build.status, 1, badRepoName.build.stdout);
+  assert.match(badRepoName.build.stderr, /Repository container name must be writing-harness|writing-harness: architecture must agree across locales/);
 });
 
 test("case-study stack groups are localized and cover exactly the flat stack inventory", () => {

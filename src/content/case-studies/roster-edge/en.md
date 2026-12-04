@@ -4,6 +4,7 @@ summary: >-
   A workspace for sports club staff to manage teams, schedule matches, and review standings and payments.
 role: Frontend and backend contributor on a team project
 timeframe: 2025–2026
+team: 4
 demonstration:
   kind: screenshots
   screenshots:

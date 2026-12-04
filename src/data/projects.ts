@@ -177,7 +177,7 @@ export const atlasProjects = [
     cover: { shape: "timetable", seed: 12 },
   },
   {
-    slug: "saber-inverso", name: "Saber Inverso", ...webOnly,
+    slug: "saber-inverso", name: "Saber Inverso", ...webApi,
     purpose: { en: "Estimates Saber 11 scores from a UQ program and weighted admission score, with uncertainty.", es: "Estima puntajes de Saber 11 a partir de un programa de la UQ y su puntaje ponderado de admisión, con incertidumbre." },
     stack: ["Astro", "TypeScript", "Python", "FastAPI"], stackTags: ["typescript"], repositories: [repo("saber-inverso", "web")], primaryRepository: "saber-inverso",
     stackLayers: { frontend: ["Astro", "TypeScript"], backend: ["Python", "FastAPI"] },
