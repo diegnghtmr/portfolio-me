@@ -36,6 +36,7 @@ jobs:
   browser-layout:
     name: Browser layout test
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
     steps:
