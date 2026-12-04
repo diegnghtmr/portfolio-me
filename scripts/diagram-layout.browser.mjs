@@ -2,7 +2,8 @@
 // Run after `pnpm build`: `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:browser` (or without env in CI).
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -12,6 +13,8 @@ import { chromium } from "@playwright/test";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
 const astroBin = join(root, "node_modules/.bin/astro");
+const astroRequire = createRequire(realpathSync(join(root, "node_modules/astro/package.json")));
+const { parse: parseYaml } = astroRequire("yaml");
 
 const locales = ["en", "es"];
 const workRoutes = { en: "/en/work/", es: "/es/trabajo/" };
@@ -22,27 +25,32 @@ const publishedSlugs = [
 const wideScrollOnly = new Set(["enterprise-monitoring-stack", "food-court"]);
 
 function readExpectedRepoCounts() {
-  const src = readFileSync(join(root, "src/data/projects.ts"), "utf8");
-  const start = src.indexOf("export const atlasProjects = [");
-  const end = src.indexOf("] as const satisfies", start);
-  assert.ok(start >= 0 && end > start, "could not locate atlasProjects in src/data/projects.ts");
-  const counts = new Map();
-  for (const m of src.slice(start, end).matchAll(/slug:\s*"([^"]+)"[\s\S]*?repositories:\s*\[([^\]]+)\]/g)) {
-    counts.set(m[1], [...m[2].matchAll(/\brepo\(/g)].length);
-  }
+  const snapshotPath = join(root, "api/_generated/portfolio.json");
+  assert.ok(existsSync(snapshotPath), "api/_generated/portfolio.json must be built before running browser tests");
+  const { projects } = JSON.parse(readFileSync(snapshotPath, "utf8"));
+  assert.ok(Array.isArray(projects), "api/_generated/portfolio.json missing projects array");
+  const counts = new Map(projects.map(({ slug, repositories }) => [slug, repositories.length]));
   assert.equal(counts.size, publishedSlugs.length, "expected repo counts for all published slugs");
   return counts;
 }
 
+function parseFrontmatter(raw, label) {
+  const fm = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1];
+  assert.ok(fm, `${label}: missing frontmatter`);
+  const data = parseYaml(fm);
+  assert.ok(data && typeof data === "object", `${label}: invalid frontmatter`);
+  return data;
+}
+
 function readExpectedArchCounts(slug, locale) {
   const raw = readFileSync(join(root, "src/content/case-studies", slug, `${locale}.md`), "utf8");
-  const fm = raw.match(/^---\n([\s\S]*?)\n---/)?.[1];
-  assert.ok(fm, `${locale}/${slug}: missing frontmatter`);
-  const archStart = fm.indexOf("\narchitecture:");
-  assert.ok(archStart >= 0, `${locale}/${slug}: missing architecture frontmatter`);
-  const arch = fm.slice(archStart);
-  const nodes = [...arch.matchAll(/^    - id:\s+\S+/gm)].length;
-  const edges = [...arch.matchAll(/^    - from:\s+\S+/gm)].length;
+  const { architecture } = parseFrontmatter(raw, `${locale}/${slug}`);
+  assert.ok(
+    architecture && Array.isArray(architecture.nodes) && Array.isArray(architecture.edges),
+    `${locale}/${slug}: missing architecture frontmatter`,
+  );
+  const nodes = architecture.nodes.length;
+  const edges = architecture.edges.length;
   assert.ok(nodes >= 2 && edges >= 1, `${locale}/${slug}: invalid frontmatter counts nodes=${nodes} edges=${edges}`);
   return { nodes, edges };
 }
