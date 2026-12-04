@@ -183,3 +183,29 @@ test("Savia narrow layout pairs each client directly above its edge label with s
     }
   }
 });
+
+test("narrow layout falls back to ELK when a fan-in client also writes to a local store", async () => {
+  const edges = [
+    { from: "a", to: "api", protocol: "HTTP", verb: "Calls API" },
+    { from: "b", to: "api", protocol: "HTTP", verb: "Calls API" },
+    { from: "c", to: "api", protocol: "HTTP", verb: "Calls API" },
+    { from: "a", to: "store", protocol: "Files", verb: "Writes cache" },
+  ];
+  const routed = await layout.layoutArchitecture({
+    system: "Branching fan-in",
+    nodes: [node("a", "container", 0, 0), node("b", "container", 0, 1), node("c", "container", 0, 2), node("api", "container", 1, 0), node("store", "store", 2, 0)],
+    edges,
+  }, "narrow");
+  for (const [i, { points }] of routed.routes.entries()) {
+    const { from, to } = edges[i];
+    for (let k = 0; k < points.length - 1; k++) {
+      const p1 = points[k], p2 = points[k + 1];
+      for (const box of routed.boxes) {
+        if (box.node.id === from || box.node.id === to) continue;
+        const hitH = Math.abs(p1.y - p2.y) < 1e-4 && p1.y > box.y + 1 && p1.y < box.y + box.h - 1 && Math.max(p1.x, p2.x) > box.x + 1 && Math.min(p1.x, p2.x) < box.x + box.w - 1;
+        const hitV = Math.abs(p1.x - p2.x) < 1e-4 && p1.x > box.x + 1 && p1.x < box.x + box.w - 1 && Math.max(p1.y, p2.y) > box.y + 1 && Math.min(p1.y, p2.y) < box.y + box.h - 1;
+        assert.equal(hitH || hitV, false, `edge ${from}->${to} segment crosses unrelated box ${box.node.id}`);
+      }
+    }
+  }
+});

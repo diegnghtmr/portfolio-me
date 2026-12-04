@@ -139,7 +139,8 @@ export async function layoutArchitecture({ nodes, edges, system }: Architecture,
   }
   const pairedNarrow = narrow && isTree({ nodes, edges }) && [...internalInDegree.values()].some((count) => count >= 3);
   if (pairedNarrow) {
-    return layoutPairedNarrow({ nodes, edges, system }, external, internalInDegree);
+    const custom = layoutPairedNarrow({ nodes, edges, system }, external, internalInDegree);
+    if (custom) return custom;
   }
   const options: LayoutOptions = {
     "elk.algorithm": "layered",
@@ -541,6 +542,19 @@ function layoutPairedNarrow(
     return { points: flow.reverse ? points.reverse() : points, labelBox, lines };
   });
 
+  const placedBoxes = boxes.map((box) => ({ ...box, ...nodeRects.get(box.node.id)! }));
+  for (const [i, { points }] of routes.entries()) {
+    const { from, to } = edges[i]!;
+    for (let k = 0; k < points.length - 1; k++) {
+      const p1 = points[k]!, p2 = points[k + 1]!;
+      for (const box of placedBoxes) {
+        if (box.node.id === from || box.node.id === to) continue;
+        const hitH = Math.abs(p1.y - p2.y) < 1e-4 && p1.y > box.y + 1 && p1.y < box.y + box.h - 1 && Math.max(p1.x, p2.x) > box.x + 1 && Math.min(p1.x, p2.x) < box.x + box.w - 1;
+        const hitV = Math.abs(p1.x - p2.x) < 1e-4 && p1.x > box.x + 1 && p1.x < box.x + box.w - 1 && Math.max(p1.y, p2.y) > box.y + 1 && Math.min(p1.y, p2.y) < box.y + box.h - 1;
+        if (hitH || hitV) return undefined;
+      }
+    }
+  }
   return {
     width: Math.ceil(totalWidth),
     height: totalHeight,
@@ -548,6 +562,6 @@ function layoutPairedNarrow(
     systemLines,
     routes,
     bends: routes.reduce((total, { points }) => total + countBends(points), 0),
-    boxes: boxes.map((box) => ({ ...box, ...nodeRects.get(box.node.id)! })),
+    boxes: placedBoxes,
   };
 }
