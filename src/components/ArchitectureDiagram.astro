@@ -16,8 +16,11 @@ const narrow = await layoutArchitecture(architecture, "narrow");
 // Moderately dense graphs and acyclic trees can still fit a single-column mobile diagram.
 const tree = isTree(architecture);
 const useNarrow = (narrow.bends <= 72 && narrow.height <= 1800) || (tree && narrow.bends <= 128 && narrow.height <= 2100);
-const wideVariant = !useNarrow ? "wide-scroll" : narrow.bends > 60 ? "wide-compact" : "wide";
-const wide = await layoutArchitecture(architecture, wideVariant);
+// Every desktop diagram must fit inside the 878 px frame at 1280/1440 px without scrolling or clipping.
+const desktopFrameWidth = 878;
+let wide = await layoutArchitecture(architecture, !useNarrow || narrow.bends > 60 ? "wide-compact" : "wide");
+if (wide.width > desktopFrameWidth) wide = await layoutArchitecture(architecture, "wide-compact");
+if (wide.width > desktopFrameWidth) wide = await layoutArchitecture(architecture, "wide-down");
 const layouts = [{ name: "wide", ...wide }, ...(useNarrow ? [{ name: "narrow", ...narrow }] : [])];
 const surfaces = new Map(project.repositories.map(({ name, surface }) => [name, surface]));
 const category = ({ kind, repo }: Architecture["nodes"][number]) => kind === "store" ? "data" : kind === "external" ? "external" : repo ? surfaces.get(repo) : "api";

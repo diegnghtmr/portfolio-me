@@ -158,10 +158,10 @@ test("isTree rejects disconnected, cyclic, self-loop, parallel-edge, and empty g
   );
 });
 
-test("Savia narrow layout pairs each client directly above its edge label without crossings", async () => {
+test("Savia narrow layout pairs each client directly above its edge label with single-side rails and zero crossings", async () => {
   const routed = await layout.layoutArchitecture(saviaArchitecture, "narrow");
   assert.ok(routed.width <= 324, `narrow width ${routed.width} must fit 324px mobile frame`);
-  assert.ok(routed.bends <= 80, `narrow bends ${routed.bends} must be <= 80 (was 104)`);
+  assert.ok(routed.bends <= 30, `narrow bends ${routed.bends} must be <= 30 (was 110)`);
   assert.equal(countCrossings(routed.routes), 0, "narrow Savia layout must have 0 edge crossings");
 
   const boxById = new Map(routed.boxes.map((b) => [b.node.id, b]));
@@ -177,5 +177,9 @@ test("Savia narrow layout pairs each client directly above its edge label withou
       [],
       `${clientId} must sit directly above its own edge label with no intervening node boxes`,
     );
+    // Client-to-backend edges must never wrap around the left side of the column.
+    for (const point of routed.routes[edgeIndex].points) {
+      assert.ok(point.x >= clientBox.x, `${clientId}->backend edge must not wrap around the left side (x=${point.x} < ${clientBox.x})`);
+    }
   }
 });
