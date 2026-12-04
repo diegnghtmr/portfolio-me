@@ -98,6 +98,32 @@ function shape(item: ElkNode | ElkLabel): Rect {
   return { x, y, w, h };
 }
 
+export function countRouteCrossings(routes: readonly { points: readonly Point[] }[]): number {
+  const inside = (x: number, a: number, b: number) => x > Math.min(a, b) + 0.75 && x < Math.max(a, b) - 0.75;
+  const crosses = (a: Point, b: Point, c: Point, d: Point) =>
+    Math.abs(a.y - b.y) < 1e-4 && Math.abs(c.x - d.x) < 1e-4 && inside(c.x, a.x, b.x) && inside(a.y, c.y, d.y);
+  const edgeSegs = routes.map(({ points }) => {
+    const segs: [Point, Point][] = [];
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i]!, b = points[i + 1]!;
+      if (Math.abs(a.x - b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4) continue;
+      segs.push([a, b]);
+    }
+    return segs;
+  });
+  let total = 0;
+  for (let i = 0; i < edgeSegs.length; i++) {
+    for (let j = i + 1; j < edgeSegs.length; j++) {
+      for (const [a, b] of edgeSegs[i]!) {
+        for (const [c, d] of edgeSegs[j]!) {
+          if (crosses(a, b, c, d) || crosses(c, d, a, b)) total++;
+        }
+      }
+    }
+  }
+  return total;
+}
+
 export function isTree({ nodes, edges }: Pick<Architecture, "nodes" | "edges">): boolean {
   if (nodes.length === 0 || edges.length !== nodes.length - 1) return false;
   const ids = new Set(nodes.map(({ id }) => id));

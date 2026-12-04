@@ -2,7 +2,7 @@
 import type { Project } from "../data/projects";
 import type { Locale } from "../i18n";
 import { caseStudyMessages } from "../i18n/case-study";
-import { isTree, layoutArchitecture } from "../lib/architecture-layout";
+import { countRouteCrossings, isTree, layoutArchitecture } from "../lib/architecture-layout";
 import { describeArchitecture } from "../lib/case-study-architecture";
 import type { Architecture } from "../lib/case-studies";
 
@@ -16,11 +16,22 @@ const narrow = await layoutArchitecture(architecture, "narrow");
 // Moderately dense graphs and acyclic trees can still fit a single-column mobile diagram.
 const tree = isTree(architecture);
 const useNarrow = (narrow.bends <= 72 && narrow.height <= 1800) || (tree && narrow.bends <= 128 && narrow.height <= 2100);
-// Every desktop diagram must fit inside the 878 px frame at 1280/1440 px without scrolling or clipping.
+// Every desktop diagram must fit inside the 878 px frame at 1280/1440 px without scrolling or crossing regressions.
 const desktopFrameWidth = 878;
-let wide = await layoutArchitecture(architecture, !useNarrow || narrow.bends > 60 ? "wide-compact" : "wide");
-if (wide.width > desktopFrameWidth) wide = await layoutArchitecture(architecture, "wide-compact");
-if (wide.width > desktopFrameWidth) wide = await layoutArchitecture(architecture, "wide-down");
+const firstWideVariant = !useNarrow || narrow.bends > 60 ? "wide-compact" : "wide";
+let wide = await layoutArchitecture(architecture, firstWideVariant);
+if (wide.width > desktopFrameWidth && firstWideVariant !== "wide-compact") {
+  wide = await layoutArchitecture(architecture, "wide-compact");
+}
+const wideCrossings = countRouteCrossings(wide.routes);
+if (wide.width > desktopFrameWidth || wideCrossings > 0) {
+  const down = await layoutArchitecture(architecture, "wide-down");
+  const downCrossings = countRouteCrossings(down.routes);
+  const maxDownWidth = useNarrow ? 800 : desktopFrameWidth;
+  if (down.width <= maxDownWidth && (wide.width > desktopFrameWidth || downCrossings < wideCrossings)) {
+    wide = down;
+  }
+}
 const layouts = [{ name: "wide", ...wide }, ...(useNarrow ? [{ name: "narrow", ...narrow }] : [])];
 const surfaces = new Map(project.repositories.map(({ name, surface }) => [name, surface]));
 const category = ({ kind, repo }: Architecture["nodes"][number]) => kind === "store" ? "data" : kind === "external" ? "external" : repo ? surfaces.get(repo) : "api";
