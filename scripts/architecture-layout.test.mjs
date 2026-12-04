@@ -209,3 +209,76 @@ test("narrow layout falls back to ELK when a fan-in client also writes to a loca
     }
   }
 });
+
+const noCrossingRoutes = [
+  { points: [{ x: 0, y: 0 }, { x: 100, y: 0 }] },
+  { points: [{ x: 0, y: 40 }, { x: 100, y: 40 }] },
+];
+const oneCrossingRoutes = [
+  { points: [{ x: 0, y: 20 }, { x: 100, y: 20 }] },
+  { points: [{ x: 50, y: 0 }, { x: 50, y: 40 }] },
+];
+
+test("selectDesktopLayout: overflow fallback accepts fitting wide-down (850 px) even when useNarrow is true", async () => {
+  assert.equal(typeof layout.selectDesktopLayout, "function", "selectDesktopLayout must be exported");
+  const called = [];
+  const candidates = {
+    wide: { name: "wide", width: 920, routes: noCrossingRoutes },
+    "wide-compact": { name: "wide-compact", width: 900, routes: noCrossingRoutes },
+    "wide-down": { name: "wide-down", width: 850, routes: noCrossingRoutes },
+  };
+  const chosen = await layout.selectDesktopLayout(true, 20, async (variant) => {
+    called.push(variant);
+    return candidates[variant];
+  });
+  assert.deepEqual(called, ["wide", "wide-compact", "wide-down"]);
+  assert.equal(chosen.name, "wide-down");
+  assert.equal(chosen.width, 850);
+});
+
+test("selectDesktopLayout: 800 px cap still blocks wide-down when replacing an already-fitting layout with useNarrow", async () => {
+  const candidates = {
+    wide: { name: "wide", width: 750, routes: oneCrossingRoutes },
+    "wide-down": { name: "wide-down", width: 850, routes: noCrossingRoutes },
+  };
+  const chosen = await layout.selectDesktopLayout(true, 20, async (variant) => candidates[variant]);
+  assert.equal(chosen.name, "wide");
+  assert.equal(chosen.width, 750);
+});
+
+test("selectDesktopLayout: accepts wide-down <= 800 px when reducing crossings on a fitting narrow-enabled layout", async () => {
+  const candidates = {
+    wide: { name: "wide", width: 750, routes: oneCrossingRoutes },
+    "wide-down": { name: "wide-down", width: 790, routes: noCrossingRoutes },
+  };
+  const chosen = await layout.selectDesktopLayout(true, 20, async (variant) => candidates[variant]);
+  assert.equal(chosen.name, "wide-down");
+  assert.equal(chosen.width, 790);
+});
+
+test("selectDesktopLayout: starts with wide-compact when useNarrow is false and allows wide-down up to 878 px", async () => {
+  const called = [];
+  const candidates = {
+    "wide-compact": { name: "wide-compact", width: 860, routes: oneCrossingRoutes },
+    "wide-down": { name: "wide-down", width: 850, routes: noCrossingRoutes },
+  };
+  const chosen = await layout.selectDesktopLayout(false, 20, async (variant) => {
+    called.push(variant);
+    return candidates[variant];
+  });
+  assert.deepEqual(called, ["wide-compact", "wide-down"]);
+  assert.equal(chosen.name, "wide-down");
+});
+
+test("selectDesktopLayout: starts with wide-compact when narrowBends > 60 and skips wide-down when fitting with 0 crossings", async () => {
+  const called = [];
+  const candidates = {
+    "wide-compact": { name: "wide-compact", width: 780, routes: noCrossingRoutes },
+  };
+  const chosen = await layout.selectDesktopLayout(true, 65, async (variant) => {
+    called.push(variant);
+    return candidates[variant];
+  });
+  assert.deepEqual(called, ["wide-compact"]);
+  assert.equal(chosen.name, "wide-compact");
+});

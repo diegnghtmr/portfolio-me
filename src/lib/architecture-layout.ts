@@ -149,6 +149,43 @@ export function isTree({ nodes, edges }: Pick<Architecture, "nodes" | "edges">):
   return visited.size === nodes.length;
 }
 
+export const DESKTOP_FRAME_WIDTH = 878;
+export const NARROW_DESKTOP_CROSSING_CAP = 800;
+
+export type WideVariant = "wide" | "wide-compact" | "wide-down";
+type DesktopLayoutCandidate = { width: number; routes: readonly { points: readonly Point[] }[] };
+
+export async function selectDesktopLayout<T extends DesktopLayoutCandidate>(
+  useNarrow: boolean,
+  narrowBends: number,
+  computeVariant: (variant: WideVariant) => Promise<T>,
+  desktopFrameWidth = DESKTOP_FRAME_WIDTH,
+): Promise<T> {
+  const firstWideVariant: WideVariant = !useNarrow || narrowBends > 60 ? "wide-compact" : "wide";
+  let wide = await computeVariant(firstWideVariant);
+  if (wide.width > desktopFrameWidth && firstWideVariant !== "wide-compact") {
+    wide = await computeVariant("wide-compact");
+  }
+  const wideCrossings = countRouteCrossings(wide.routes);
+  if (wide.width > desktopFrameWidth || wideCrossings > 0) {
+    const down = await computeVariant("wide-down");
+    const downCrossings = countRouteCrossings(down.routes);
+    if (wide.width > desktopFrameWidth) {
+      // Overflow fallback: accept any wide-down layout that fits the desktop frame.
+      if (down.width <= desktopFrameWidth) {
+        wide = down;
+      }
+    } else {
+      // Crossing reduction on a fitting layout: keep the 800 px cap when a narrow variant exists.
+      const maxDownWidth = useNarrow ? NARROW_DESKTOP_CROSSING_CAP : desktopFrameWidth;
+      if (down.width <= maxDownWidth && downCrossings < wideCrossings) {
+        wide = down;
+      }
+    }
+  }
+  return wide;
+}
+
 export async function layoutArchitecture({ nodes, edges, system }: Architecture, variant: "narrow" | "wide" | "wide-compact" | "wide-scroll" | "wide-down") {
   const narrow = variant === "narrow";
   const compactWide = variant === "wide-compact";
