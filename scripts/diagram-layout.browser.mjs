@@ -230,7 +230,7 @@ test("mobile (390 px): narrow variant is exclusively visible without overflow, w
 });
 
 for (const width of [1280, 1440]) {
-  test(`desktop (${width} px): wide variant is exclusively visible without page or unintended frame overflow`, async () => {
+  test(`desktop (${width} px): wide variant fits frame without scrolling or clipping any node or label`, async () => {
     const ctx = await browser.newContext({ viewport: { width, height: 900 } });
     const page = await ctx.newPage();
     try {
@@ -247,12 +247,28 @@ for (const width of [1280, 1440]) {
               const visible = getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 0;
               const frame = el.querySelector(".arch-frame");
               const svg = el.querySelector("svg.arch-diagram");
+              const frameRect = frame?.getBoundingClientRect();
+              const clipped = [];
+              if (visible && frameRect && svg) {
+                for (const node of svg.querySelectorAll("g[data-node-id]")) {
+                  const r = node.getBoundingClientRect();
+                  if (r.left < frameRect.left - 1 || r.right > frameRect.right + 1) {
+                    clipped.push(`node:${node.getAttribute("data-node-id")}`);
+                  }
+                }
+                for (const [idx, lbl] of [...svg.querySelectorAll("rect.arch-label-box")].entries()) {
+                  const r = lbl.getBoundingClientRect();
+                  if (r.left < frameRect.left - 1 || r.right > frameRect.right + 1) {
+                    clipped.push(`label:${idx}`);
+                  }
+                }
+              }
               return {
                 visible,
                 scrollWidth: frame?.scrollWidth ?? 0,
                 clientWidth: frame?.clientWidth ?? 0,
-                overflowX: frame ? getComputedStyle(frame).overflowX : "",
                 svgWidth: svg ? Number(svg.getAttribute("width")) : 0,
+                clipped,
               };
             };
             return {
@@ -269,27 +285,16 @@ for (const width of [1280, 1440]) {
           if (state.narrow) {
             assert.equal(state.narrow.visible, false, `${tag}: narrow variant must be hidden on desktop`);
           }
-          if (state.wide.svgWidth <= state.wide.clientWidth) {
-            assert.equal(
-              state.wide.scrollWidth,
-              state.wide.clientWidth,
-              `${tag}: wide frame unexpectedly overflows (${state.wide.scrollWidth} > ${state.wide.clientWidth})`,
-            );
-          } else {
-            assert.equal(state.wide.overflowX, "auto", `${tag}: wide diagram wider than frame must be intentionally scrollable`);
-            assert.equal(
-              state.wide.scrollWidth,
-              state.wide.svgWidth,
-              `${tag}: scrollable wide frame should match SVG width (${state.wide.scrollWidth} != ${state.wide.svgWidth})`,
-            );
-          }
-          if (slug === "savia") {
-            assert.equal(
-              state.wide.scrollWidth,
-              state.wide.clientWidth,
-              `${tag}: Savia wide diagram must fit without horizontal scroll`,
-            );
-          }
+          assert.equal(
+            state.wide.scrollWidth,
+            state.wide.clientWidth,
+            `${tag}: wide frame overflows (${state.wide.scrollWidth} > ${state.wide.clientWidth}, svgWidth=${state.wide.svgWidth})`,
+          );
+          assert.deepEqual(
+            state.wide.clipped,
+            [],
+            `${tag}: nodes/labels clipped outside visible frame`,
+          );
         }
       }
     } finally {
