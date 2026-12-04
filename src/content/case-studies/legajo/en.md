@@ -102,6 +102,7 @@ architecture:
       kind: store
       label: Versioned files
       name: Corpus and vector cache
+      localizedName: true
       tech: JSON
       does: Holds abstracts and precomputed vectors
       col: 2
@@ -110,6 +111,7 @@ architecture:
       kind: store
       label: Versioned files
       name: Benchmark results
+      localizedName: true
       tech: CSV / JMH
       does: Holds measured runtimes and fitted slopes
       col: 2
@@ -118,6 +120,7 @@ architecture:
       kind: external
       label: External dependency
       name: Configured embedding API
+      localizedName: true
       tech: OpenAI-compatible API
       does: Generates vectors in live mode
       col: 2

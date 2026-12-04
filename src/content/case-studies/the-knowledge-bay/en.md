@@ -111,6 +111,7 @@ architecture:
       kind: store
       label: File store
       name: Uploads
+      localizedName: true
       tech: Volume
       does: Attachment bytes
       col: 3

@@ -29,6 +29,7 @@ const architecture = z.strictObject({
     kind: z.enum(["container", "store", "external"]),
     label: text,
     name: text,
+    localizedName: z.boolean().optional(),
     repo: text.optional(),
     tech: text.optional(),
     does: z.string().trim().max(48).pipe(text),
@@ -115,7 +116,7 @@ const caseStudies = defineCollection({
     if (!architecture || !catalog) return;
     const repositories = new Set<string>(catalog.repositories.map(({ name }) => name));
     const represented = new Set<string>();
-    architecture.nodes.forEach(({ kind, name, repo }, i) => {
+    architecture.nodes.forEach(({ kind, name, localizedName, repo }, i) => {
       if (!repo) return;
       if (!repositories.has(repo)) {
         ctx.addIssue({ code: "custom", path: ["architecture", "nodes", i, "repo"], message: `Unknown project repository: ${repo}` });
@@ -123,6 +124,7 @@ const caseStudies = defineCollection({
       if (kind === "container") {
         represented.add(repo);
         if (name !== repo) ctx.addIssue({ code: "custom", path: ["architecture", "nodes", i, "name"], message: `Repository container name must be ${repo}` });
+        if (localizedName) ctx.addIssue({ code: "custom", path: ["architecture", "nodes", i, "localizedName"], message: "Repository container names cannot be localized" });
       }
     });
     for (const repo of repositories) {

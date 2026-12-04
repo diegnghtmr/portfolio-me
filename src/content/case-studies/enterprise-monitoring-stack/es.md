@@ -114,6 +114,7 @@ architecture:
       kind: store
       label: Volúmenes persistentes
       name: Volúmenes de servicios
+      localizedName: true
       tech: RAID 1 / LVM / ext4
       does: Guardan contenido web y datos de MySQL
       col: 2
@@ -122,6 +123,7 @@ architecture:
       kind: store
       label: Volúmenes persistentes
       name: Volúmenes de Netdata
+      localizedName: true
       tech: Docker volumes
       does: Guardan el estado y la caché de Netdata
       col: 2
@@ -130,6 +132,7 @@ architecture:
       kind: external
       label: Servidor de ejecución
       name: Host Docker
+      localizedName: true
       tech: Linux / Docker
       does: Expone métricas del servidor y sus contenedores
       col: 2

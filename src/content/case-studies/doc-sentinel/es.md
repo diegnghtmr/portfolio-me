@@ -89,6 +89,7 @@ architecture:
       kind: store
       label: Archivos de entrada
       name: Originales
+      localizedName: true
       does: Contienen los documentos que se analizan
       col: 1
       row: 0
@@ -96,6 +97,7 @@ architecture:
       kind: store
       label: Archivos de salida
       name: Copias limpias e informes
+      localizedName: true
       does: Guardan los resultados por separado
       col: 1
       row: 1
@@ -103,6 +105,7 @@ architecture:
       kind: external
       label: Dependencia local
       name: Herramientas fijadas
+      localizedName: true
       tech: Git submodules
       does: Revisan documentos y eliminan rastros conocidos
       col: 2

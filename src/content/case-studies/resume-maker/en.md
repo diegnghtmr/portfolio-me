@@ -90,6 +90,7 @@ architecture:
       kind: store
       label: Source files
       name: LaTeX sources
+      localizedName: true
       does: Hold the templates and sections by language
       col: 1
       row: 0
@@ -97,6 +98,7 @@ architecture:
       kind: store
       label: Build outputs
       name: PDF artifacts
+      localizedName: true
       does: Keep canonical and tailored builds separate
       col: 1
       row: 1
