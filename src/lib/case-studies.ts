@@ -13,12 +13,15 @@ export type CaseStudies = ReadonlyMap<string, CaseStudy>;
 function architectureSignature(architecture?: Architecture) {
   if (!architecture) return;
   // Compare only the non-translatable fields. Ordering in the source is not semantic.
-  // Nodes without a `repo` (descriptive stores/externals) may localize `name`.
+  // Non-repository nodes may localize `name` only when explicitly opted in via `localizedName: true`.
   return {
-    nodes: new Map(architecture.nodes.map(({ id, kind, name, repo, tech, col, row }) => [
-      id,
-      { kind, ...(repo ? { name } : {}), repo, tech, col, row },
-    ])),
+    nodes: new Map(architecture.nodes.map(({ id, kind, name, localizedName, repo, tech, col, row }) => {
+      const allowLocalizedName = Boolean(localizedName) && !repo;
+      return [
+        id,
+        { kind, localizedName: allowLocalizedName, ...(allowLocalizedName ? {} : { name }), repo, tech, col, row },
+      ];
+    })),
     edges: architecture.edges.map(({ from, to, protocol, evidence }) => JSON.stringify([from, to, protocol, evidence])).sort(),
   };
 }
@@ -50,7 +53,7 @@ export async function getCaseStudies(): Promise<CaseStudies> {
     }
     if (en && es) {
       if (!isDeepStrictEqual(architectureSignature(en.data.architecture), architectureSignature(es.data.architecture))) {
-        throw new Error(`${project.slug}: architecture must agree across locales (node ids, kinds, repository names, repositories, technologies, positions, and edge endpoints, protocols and evidence)`);
+        throw new Error(`${project.slug}: architecture must agree across locales (node ids, kinds, non-localized names, localizedName flags, repositories, technologies, positions, and edge endpoints, protocols and evidence)`);
       }
       studies.set(project.slug, { project, entries: { en, es } });
     }

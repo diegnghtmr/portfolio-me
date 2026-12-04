@@ -90,6 +90,7 @@ architecture:
       kind: store
       label: Archivos fuente
       name: Fuentes LaTeX
+      localizedName: true
       does: Contienen plantillas y secciones por idioma
       col: 1
       row: 0
@@ -97,6 +98,7 @@ architecture:
       kind: store
       label: Archivos generados
       name: Archivos PDF
+      localizedName: true
       does: Separan los PDF oficiales de los adaptados
       col: 1
       row: 1

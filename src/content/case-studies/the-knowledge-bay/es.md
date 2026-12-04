@@ -111,6 +111,7 @@ architecture:
       kind: store
       label: Archivos
       name: Archivos subidos
+      localizedName: true
       tech: Volume
       does: Bytes de adjuntos
       col: 3

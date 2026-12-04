@@ -107,6 +107,7 @@ architecture:
       kind: external
       label: Dependencia externa
       name: Modelo de chat configurado
+      localizedName: true
       does: Responde con el contexto recuperado
       col: 2
       row: 1
@@ -114,6 +115,7 @@ architecture:
       kind: external
       label: Proveedor de identidad
       name: Proveedor OIDC configurado
+      localizedName: true
       tech: OpenID Connect / Keycloak
       does: Autentica a estudiantes y gestiona sesiones
       col: 2

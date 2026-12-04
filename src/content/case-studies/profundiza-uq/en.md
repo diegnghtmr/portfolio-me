@@ -104,6 +104,7 @@ architecture:
       kind: store
       label: File store
       name: Report exports
+      localizedName: true
       tech: XLSX / PDF
       does: Holds generated XLSX and PDF reports
       col: 2
@@ -112,6 +113,7 @@ architecture:
       kind: external
       label: Mail server
       name: Configured SMTP relay
+      localizedName: true
       tech: SMTP
       does: Relays sign-in codes and status updates
       col: 2

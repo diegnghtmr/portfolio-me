@@ -107,6 +107,7 @@ architecture:
       kind: external
       label: External dependency
       name: Configured chat model
+      localizedName: true
       does: Answers with retrieved context
       col: 2
       row: 1
@@ -114,6 +115,7 @@ architecture:
       kind: external
       label: Identity provider
       name: Configured identity provider
+      localizedName: true
       tech: OpenID Connect / Keycloak
       does: Signs in learners and manages sessions
       col: 2

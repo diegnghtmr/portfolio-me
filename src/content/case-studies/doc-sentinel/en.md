@@ -89,6 +89,7 @@ architecture:
       kind: store
       label: Input files
       name: Originals
+      localizedName: true
       does: Hold the documents to inspect
       col: 1
       row: 0
@@ -96,6 +97,7 @@ architecture:
       kind: store
       label: Output files
       name: Cleaned copies and reports
+      localizedName: true
       does: Hold results separately from the originals
       col: 1
       row: 1
@@ -103,6 +105,7 @@ architecture:
       kind: external
       label: Local dependency
       name: Pinned document tools
+      localizedName: true
       tech: Git submodules
       does: Check documents and remove known traces
       col: 2

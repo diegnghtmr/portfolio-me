@@ -114,6 +114,7 @@ architecture:
       kind: store
       label: Persistent volumes
       name: Service volumes
+      localizedName: true
       tech: RAID 1 / LVM / ext4
       does: Keep web content and database files
       col: 2
@@ -122,6 +123,7 @@ architecture:
       kind: store
       label: Persistent volumes
       name: Netdata volumes
+      localizedName: true
       tech: Docker volumes
       does: Keep Netdata state and cache
       col: 2
@@ -130,6 +132,7 @@ architecture:
       kind: external
       label: Runtime host
       name: Docker host
+      localizedName: true
       tech: Linux / Docker
       does: Exposes host and container stats to Netdata
       col: 2

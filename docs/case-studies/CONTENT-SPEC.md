@@ -124,7 +124,7 @@ The Spanish file mirrors the English one. Spanish headings:
 
 ## Architecture diagram (`architecture`, T33)
 
-Every case study gets a C4 container diagram, as in `design/case-study-page/01-studydeck-ai.html`. The same frontmatter block goes in both locales: ids, repositories, repository container names, product names, and technologies stay the same; `system`, `label`, `does`, `verb`, `caption`, and descriptive non-repository node `name` values are translated.
+Every case study gets a C4 container diagram, as in `design/case-study-page/01-studydeck-ai.html`. The same frontmatter block goes in both locales: ids, repositories, repository container names, product/service names, and technologies stay the same; `system`, `label`, `does`, `verb`, and `caption` are translated. Descriptive non-repository node `name` values may be translated only when explicitly opted in with `localizedName: true` on both locales.
 
 ```yaml
 architecture:
@@ -136,6 +136,7 @@ architecture:
       kind: container           # container | store | external
       label: Web app            # short type label: Web app, API service, CLI, Worker, Data store, External dependency…
       name: studydeck-frontend  # repository name for containers; product or service name otherwise
+      localizedName: true       # optional; opt in only for descriptive non-repository names translated across locales
       repo: studydeck-frontend  # optional; must be a repository of this project in src/data/projects.ts
       tech: React 19 / TypeScript   # optional; only documented technology
       does: Runs the study and review UI   # ≤ 48 chars, present tense

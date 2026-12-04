@@ -1000,15 +1000,42 @@ test("paired architecture rejects structural drift between locales", (t) => {
   for (const extension of ["html", "md"]) assert.ok(!existsSync(join(output, writingDossier(extension))));
 });
 
-test("paired architecture allows localized descriptive node names but rejects tech or repo name drift", (t) => {
-  const localized = structuredClone(fixtureArchitecture);
-  localized.nodes[1].name = "Archivos de reglas";
-  localized.nodes[2].name = "Ejecutor de shell";
-  const ok = archFixture(t, fixtureArchitecture, localized);
+test("paired architecture allows opted-in localized descriptive node names but rejects unopted product, tech, or repo name drift", (t) => {
+  const localizedEn = structuredClone(fixtureArchitecture);
+  const localizedEs = structuredClone(fixtureArchitecture);
+  localizedEn.nodes[1].localizedName = true;
+  localizedEn.nodes[2].localizedName = true;
+  localizedEs.nodes[1].localizedName = true;
+  localizedEs.nodes[2].localizedName = true;
+  localizedEs.nodes[1].name = "Archivos de reglas";
+  localizedEs.nodes[2].name = "Ejecutor de shell";
+  const ok = archFixture(t, localizedEn, localizedEs);
   assertBuilt(ok);
   const esHtml = ok.read("es/trabajo/writing-harness/index.html");
   assert.ok(esHtml.includes("Archivos de reglas"));
   assert.ok(esHtml.includes("Ejecutor de shell"));
+
+  // Negative fixture: non-repository product-name drift without localizedName opt-in must fail.
+  const productNameDrift = structuredClone(fixtureArchitecture);
+  productNameDrift.nodes[1].name = "Archivos de reglas";
+  const badProductName = archFixture(t, fixtureArchitecture, productNameDrift);
+  assert.equal(badProductName.build.status, 1, badProductName.build.stdout);
+  assert.match(badProductName.build.stderr, /writing-harness: architecture must agree across locales/);
+
+  // Negative fixture: localizedName opt-in set on only one locale must fail.
+  const oneSidedOptIn = structuredClone(fixtureArchitecture);
+  oneSidedOptIn.nodes[1].localizedName = true;
+  oneSidedOptIn.nodes[1].name = "Archivos de reglas";
+  const badOneSided = archFixture(t, fixtureArchitecture, oneSidedOptIn);
+  assert.equal(badOneSided.build.status, 1, badOneSided.build.stdout);
+  assert.match(badOneSided.build.stderr, /writing-harness: architecture must agree across locales/);
+
+  // Negative fixture: repository containers cannot opt into localizedName.
+  const repoOptIn = structuredClone(fixtureArchitecture);
+  repoOptIn.nodes[0].localizedName = true;
+  const badRepoOptIn = archFixture(t, repoOptIn, repoOptIn);
+  assert.equal(badRepoOptIn.build.status, 1, badRepoOptIn.build.stdout);
+  assert.match(badRepoOptIn.build.stderr, /Repository container names cannot be localized/);
 
   const techDrift = structuredClone(fixtureArchitecture);
   techDrift.nodes[0].tech = "Node.js";

@@ -104,6 +104,7 @@ architecture:
       kind: store
       label: Almacén de archivos
       name: Informes exportados
+      localizedName: true
       tech: XLSX / PDF
       does: Guarda informes XLSX y PDF para descarga
       col: 2
@@ -112,6 +113,7 @@ architecture:
       kind: external
       label: Servidor de correo
       name: Servidor SMTP configurado
+      localizedName: true
       tech: SMTP
       does: Retransmite códigos y avisos de estado
       col: 2
