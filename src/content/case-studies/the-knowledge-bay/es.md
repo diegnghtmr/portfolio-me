@@ -110,7 +110,7 @@ architecture:
     - id: attachments
       kind: store
       label: Archivos
-      name: Uploads
+      name: Archivos subidos
       tech: Volume
       does: Bytes de adjuntos
       col: 3
