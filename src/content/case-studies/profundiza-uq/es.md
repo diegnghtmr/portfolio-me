@@ -103,15 +103,15 @@ architecture:
     - id: report-files
       kind: store
       label: Almacén de archivos
-      name: Report exports
-      tech: XLSX
-      does: Guarda hojas de cálculo para su descarga
+      name: Informes exportados
+      tech: XLSX / PDF
+      does: Guarda informes XLSX y PDF para descarga
       col: 2
       row: 1
     - id: mail-server
       kind: external
       label: Servidor de correo
-      name: Configured SMTP relay
+      name: Servidor SMTP configurado
       tech: SMTP
       does: Retransmite códigos y avisos de estado
       col: 2
@@ -130,7 +130,7 @@ architecture:
     - from: backend
       to: report-files
       protocol: Files
-      verb: Escribe hojas de cálculo
+      verb: Escribe archivos de informe
       evidence: https://github.com/diegnghtmr/profundiza-uq-backend/blob/main/internal/reporting/adapter/file/generator.go
     - from: backend
       to: mail-server

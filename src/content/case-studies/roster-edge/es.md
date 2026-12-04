@@ -4,6 +4,7 @@ summary: >-
   Una aplicación para que el personal de clubes deportivos gestione equipos, programe partidos y consulte clasificaciones y pagos.
 role: Desarrollo de frontend y backend en equipo
 timeframe: 2025–2026
+team: 4
 demonstration:
   kind: screenshots
   screenshots:

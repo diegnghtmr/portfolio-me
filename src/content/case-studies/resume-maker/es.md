@@ -89,14 +89,14 @@ architecture:
     - id: sources
       kind: store
       label: Archivos fuente
-      name: LaTeX sources
+      name: Fuentes LaTeX
       does: Contienen plantillas y secciones por idioma
       col: 1
       row: 0
     - id: pdfs
       kind: store
       label: Archivos generados
-      name: PDF artifacts
+      name: Archivos PDF
       does: Separan los PDF oficiales de los adaptados
       col: 1
       row: 1

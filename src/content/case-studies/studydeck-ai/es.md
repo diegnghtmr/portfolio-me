@@ -106,14 +106,14 @@ architecture:
     - id: chat-model
       kind: external
       label: Dependencia externa
-      name: Configured chat model
+      name: Modelo de chat configurado
       does: Responde con el contexto recuperado
       col: 2
       row: 1
     - id: identity
       kind: external
       label: Proveedor de identidad
-      name: Configured identity provider
+      name: Proveedor OIDC configurado
       tech: OpenID Connect / Keycloak
       does: Autentica a estudiantes y gestiona sesiones
       col: 2

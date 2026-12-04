@@ -124,7 +124,7 @@ The Spanish file mirrors the English one. Spanish headings:
 
 ## Architecture diagram (`architecture`, T33)
 
-Every case study gets a C4 container diagram, as in `design/case-study-page/01-studydeck-ai.html`. The same frontmatter block goes in both locales: names, ids and technologies stay the same, and only `system`, `label`, `does`, `verb` and `caption` are translated.
+Every case study gets a C4 container diagram, as in `design/case-study-page/01-studydeck-ai.html`. The same frontmatter block goes in both locales: ids, repositories, repository container names, product names, and technologies stay the same; `system`, `label`, `does`, `verb`, `caption`, and descriptive non-repository node `name` values are translated.
 
 ```yaml
 architecture:

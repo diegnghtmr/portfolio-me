@@ -72,7 +72,7 @@ architecture:
       name: savia-web
       repo: savia-web
       tech: Next.js / TypeScript
-      does: Signs users in and submits workspace setup
+      does: Manages accounts, budgets, and reports
       col: 0
       row: 0
     - id: mobile
@@ -144,8 +144,8 @@ architecture:
     - from: web
       to: backend
       protocol: HTTP/JSON
-      verb: Submits workspace setup
-      evidence: https://github.com/diegnghtmr/savia-web/blob/main/src/lib/onboarding-gateway.ts
+      verb: Sends workspace calls
+      evidence: https://github.com/diegnghtmr/savia-web/blob/main/README.md#architecture
     - from: mobile
       to: backend
       protocol: HTTP

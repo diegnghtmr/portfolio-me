@@ -88,21 +88,21 @@ architecture:
     - id: input
       kind: store
       label: Archivos de entrada
-      name: Originals
+      name: Originales
       does: Contienen los documentos que se analizan
       col: 1
       row: 0
     - id: output
       kind: store
       label: Archivos de salida
-      name: Cleaned copies and reports
+      name: Copias limpias e informes
       does: Guardan los resultados por separado
       col: 1
       row: 1
     - id: tools
       kind: external
       label: Dependencia local
-      name: Pinned document tools
+      name: Herramientas fijadas
       tech: Git submodules
       does: Revisan documentos y eliminan rastros conocidos
       col: 2

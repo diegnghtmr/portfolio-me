@@ -101,7 +101,7 @@ architecture:
     - id: corpus
       kind: store
       label: Archivos versionados
-      name: Corpus and vector cache
+      name: Corpus y caché de vectores
       tech: JSON
       does: Contiene resúmenes y vectores precalculados
       col: 2
@@ -109,7 +109,7 @@ architecture:
     - id: benchmarks
       kind: store
       label: Archivos versionados
-      name: Benchmark results
+      name: Resultados de rendimiento
       tech: CSV / JMH
       does: Conserva tiempos medidos y pendientes ajustadas
       col: 2
@@ -117,7 +117,7 @@ architecture:
     - id: embedding-api
       kind: external
       label: Dependencia externa
-      name: Configured embedding API
+      name: API de embeddings
       tech: OpenAI-compatible API
       does: Genera vectores bajo demanda
       col: 2
