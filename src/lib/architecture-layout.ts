@@ -98,16 +98,55 @@ function shape(item: ElkNode | ElkLabel): Rect {
   return { x, y, w, h };
 }
 
+export function isTree({ nodes, edges }: Pick<Architecture, "nodes" | "edges">): boolean {
+  if (nodes.length === 0 || edges.length !== nodes.length - 1) return false;
+  const ids = new Set(nodes.map(({ id }) => id));
+  if (ids.size !== nodes.length) return false;
+  const adjacency = new Map<string, Set<string>>(nodes.map(({ id }) => [id, new Set()]));
+  for (const { from, to } of edges) {
+    if (from === to || !ids.has(from) || !ids.has(to)) return false;
+    const neighbors = adjacency.get(from)!;
+    if (neighbors.has(to)) return false;
+    neighbors.add(to);
+    adjacency.get(to)!.add(from);
+  }
+  const visited = new Set<string>();
+  const stack = [nodes[0]!.id];
+  while (stack.length) {
+    const current = stack.pop()!;
+    if (visited.has(current)) continue;
+    visited.add(current);
+    for (const next of adjacency.get(current)!) {
+      if (!visited.has(next)) stack.push(next);
+    }
+  }
+  return visited.size === nodes.length;
+}
+
 export async function layoutArchitecture({ nodes, edges, system }: Architecture, variant: "narrow" | "wide" | "wide-compact" | "wide-scroll") {
   const narrow = variant === "narrow";
   const compactWide = variant === "wide-compact";
+  const external = new Set(nodes.filter(({ kind }) => kind === "external").map(({ id }) => id));
+  const internalInDegree = new Map<string, number>();
+  for (const edge of edges) {
+    const reverse = external.has(edge.from) && !external.has(edge.to);
+    const from = reverse ? edge.to : edge.from;
+    const to = reverse ? edge.from : edge.to;
+    if (!external.has(from) && !external.has(to)) {
+      internalInDegree.set(to, (internalInDegree.get(to) ?? 0) + 1);
+    }
+  }
+  const pairedNarrow = narrow && [...internalInDegree.values()].some((count) => count >= 3);
   const options: LayoutOptions = {
     "elk.algorithm": "layered",
     "elk.direction": narrow ? "DOWN" : "RIGHT",
     "elk.edgeRouting": "ORTHOGONAL",
     "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
     "elk.layered.cycleBreaking.strategy": "GREEDY_MODEL_ORDER",
-    ...(narrow ? {
+    ...(narrow ? pairedNarrow ? {
+      "elk.layered.layering.strategy": "INTERACTIVE",
+      "elk.layered.nodePlacement.strategy": "SIMPLE",
+    } : {
       "elk.layered.layering.strategy": "COFFMAN_GRAHAM",
       "elk.layered.layering.coffmanGraham.layerBound": "1",
       "elk.layered.nodePlacement.strategy": "SIMPLE",
@@ -130,7 +169,6 @@ export async function layoutArchitecture({ nodes, edges, system }: Architecture,
     "elk.layered.spacing.edgeEdgeBetweenLayers": narrow ? "8" : "6",
     "elk.randomSeed": "1",
   };
-  const external = new Set(nodes.filter(({ kind }) => kind === "external").map(({ id }) => id));
   const finalColumn = Math.max(...nodes.filter(({ kind }) => kind !== "external").map(({ col }) => col));
   // Keep dependencies beside scroll-only graphs so a horizontally offscreen
   // dependency doesn't reserve a blank band. Compact wide graphs trade that
@@ -178,8 +216,100 @@ export async function layoutArchitecture({ nodes, edges, system }: Architecture,
       ? { id: `exit-source:${i}`, width: 0, height: 0, layoutOptions: { "elk.port.side": "SOUTH" } } : undefined;
     const inner = port && sourcePort ? [{ ...link, id: `boundary:${i}`, sources: [sourcePort.id], targets: [port.id] }] : internal ? links : [];
     const outer = port ? [{ ...withLabel, sources: [port.id] }] : internal ? [] : links;
-    return { inner, outer, inlineNode, label, reverse, internal, port, from, sourcePort };
+    return { inner, outer, inlineNode, label, reverse, internal, port, from, to, sourcePort };
   });
+
+  // For single-column mobile diagrams with high fan-in (e.g. 4 clients -> 1 API),
+  // pair each client directly above its edge label and each downstream child
+  // directly below its edge label so parallel lines do not tangle down the column.
+  const narrowY = new Map<string, number>();
+  if (pairedNarrow) {
+    const heightById = new Map<string, number>([
+      ...boxes.map(({ node, h }) => [nodeId(node.id), h] as const),
+      ...flow.map(({ inlineNode }) => [inlineNode.id, inlineNode.height ?? 48] as const),
+    ]);
+    const internalNodes = boxes.filter(({ node }) => !external.has(node.id)).sort((a, b) => byPosition(a.node, b.node));
+    const positionRank = new Map(internalNodes.map(({ node }, i) => [node.id, i]));
+    const hasExternalOut = new Set(flow.filter(({ internal }) => !internal).map(({ from }) => from));
+    const internalOut = new Map<string, typeof flow>();
+    const internalIn = new Map<string, typeof flow>();
+    for (const item of flow) {
+      if (!item.internal) continue;
+      const outs = internalOut.get(item.from) ?? [];
+      outs.push(item);
+      internalOut.set(item.from, outs);
+      const ins = internalIn.get(item.to) ?? [];
+      ins.push(item);
+      internalIn.set(item.to, ins);
+    }
+    const remainingIn = new Map(internalNodes.map(({ node }) => [node.id, (internalIn.get(node.id) ?? []).length]));
+    const emittedLabels = new Set<string>();
+    const innerOrder: string[] = [];
+    const ready = internalNodes.filter(({ node }) => remainingIn.get(node.id) === 0).map(({ node }) => node.id);
+    const sortReady = () => ready.sort((a, b) => {
+      const aSrc = (internalInDegree.get(a) ?? 0) === 0 ? 0 : 1;
+      const bSrc = (internalInDegree.get(b) ?? 0) === 0 ? 0 : 1;
+      if (aSrc !== bSrc) return aSrc - bSrc;
+      if (aSrc === 0) {
+        const aExt = hasExternalOut.has(a) ? 1 : 0;
+        const bExt = hasExternalOut.has(b) ? 1 : 0;
+        if (aExt !== bExt) return aExt - bExt;
+        return (positionRank.get(b) ?? 0) - (positionRank.get(a) ?? 0);
+      }
+      return (positionRank.get(a) ?? 0) - (positionRank.get(b) ?? 0);
+    });
+    while (ready.length) {
+      sortReady();
+      const id = ready.shift()!;
+      for (const incoming of internalIn.get(id) ?? []) {
+        if (!emittedLabels.has(incoming.inlineNode.id)) {
+          emittedLabels.add(incoming.inlineNode.id);
+          innerOrder.push(incoming.inlineNode.id);
+        }
+      }
+      innerOrder.push(nodeId(id));
+      const isSource = (internalInDegree.get(id) ?? 0) === 0;
+      for (const outgoing of internalOut.get(id) ?? []) {
+        if (isSource && !emittedLabels.has(outgoing.inlineNode.id)) {
+          emittedLabels.add(outgoing.inlineNode.id);
+          innerOrder.push(outgoing.inlineNode.id);
+        }
+        const next = (remainingIn.get(outgoing.to) ?? 1) - 1;
+        remainingIn.set(outgoing.to, next);
+        if (next === 0) ready.push(outgoing.to);
+      }
+    }
+    let y = 0;
+    for (const id of innerOrder) {
+      narrowY.set(id, y);
+      y += (heightById.get(id) ?? 60) + 40;
+    }
+    const innerIndex = new Map(innerOrder.map((id, i) => [id, i]));
+    const externalNodes = boxes
+      .filter(({ node }) => external.has(node.id))
+      .sort((a, b) => {
+        const aSrc = Math.max(...flow.filter(({ internal, to }) => !internal && to === a.node.id).map(({ from }) => innerIndex.get(nodeId(from)) ?? -1));
+        const bSrc = Math.max(...flow.filter(({ internal, to }) => !internal && to === b.node.id).map(({ from }) => innerIndex.get(nodeId(from)) ?? -1));
+        return bSrc - aSrc || byPosition(a.node, b.node);
+      });
+    const outerOrder: string[] = [];
+    for (const { node } of externalNodes) {
+      for (const item of flow) {
+        if (!item.internal && item.to === node.id) outerOrder.push(item.inlineNode.id);
+      }
+      outerOrder.push(nodeId(node.id));
+    }
+    narrowY.set("system", 0);
+    let outerY = y + 200;
+    for (const id of outerOrder) {
+      narrowY.set(id, outerY);
+      outerY += (heightById.get(id) ?? 60) + 40;
+    }
+  }
+  const withY = <T extends ElkNode>(item: T): T => {
+    const y = narrowY.get(item.id);
+    return y === undefined ? item : { ...item, y };
+  };
 
   const children = (outside: boolean): ElkNode[] => boxes
     .filter(({ node }) => external.has(node.id) === outside)
@@ -190,12 +320,12 @@ export async function layoutArchitecture({ nodes, edges, system }: Architecture,
       // first and last columns. The sweep still places other nodes.
       const layoutOptions: LayoutOptions = {};
       if (ports.length) layoutOptions["elk.portConstraints"] = "FIXED_SIDE";
-      if ((i === 0 || !narrow) && node.col === 0 && !outside && !edges.some(({ from, to }) => to === node.id && !external.has(from))) {
+      if (!pairedNarrow && (i === 0 || !narrow) && node.col === 0 && !outside && !edges.some(({ from, to }) => to === node.id && !external.has(from))) {
         layoutOptions["elk.layered.layering.layerConstraint"] = "FIRST";
       } else if (!narrow && node.kind === "store" && node.col === finalColumn && !edges.some(({ from }) => from === node.id)) {
         layoutOptions["elk.layered.layering.layerConstraint"] = "LAST";
       }
-      return { id: nodeId(node.id), width: w, height: h, ports, layoutOptions };
+      return withY({ id: nodeId(node.id), width: w, height: h, ports, layoutOptions });
     });
   const titleAdvance = mono(16);
   let title = wrap(system, narrow ? 200 : 232, titleAdvance);
@@ -207,9 +337,9 @@ export async function layoutArchitecture({ nodes, edges, system }: Architecture,
       "elk.hierarchyHandling": "INCLUDE_CHILDREN",
       "elk.padding": "[top=2,left=2,bottom=2,right=2]",
     },
-    children: [{
+    children: [withY({
       id: "system",
-      children: [...children(false), ...(narrow ? flow.filter(({ internal }) => internal).map(({ inlineNode }) => inlineNode) : [])],
+      children: [...children(false), ...(narrow ? flow.filter(({ internal }) => internal).map(({ inlineNode }) => withY(inlineNode)) : [])],
       edges: flow.flatMap(({ inner }) => inner),
       ports: flow.flatMap(({ port }) => port ? [port] : []),
       layoutOptions: {
@@ -218,7 +348,7 @@ export async function layoutArchitecture({ nodes, edges, system }: Architecture,
         ...(below ? { "elk.portConstraints": "FIXED_SIDE" } : {}),
         "elk.padding": `[top=${28 + titleHeight},left=${boundaryInset},bottom=${boundaryInset},right=${boundaryInset}]`,
       },
-    }, ...children(true), ...(narrow ? flow.filter(({ internal }) => !internal).map(({ inlineNode }) => inlineNode) : [])],
+    }), ...children(true), ...(narrow ? flow.filter(({ internal }) => !internal).map(({ inlineNode }) => withY(inlineNode)) : [])],
     edges: flow.flatMap(({ outer }) => outer),
   });
   const place = async (lineCount: number) => {

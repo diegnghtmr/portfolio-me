@@ -2,7 +2,7 @@
 import type { Project } from "../data/projects";
 import type { Locale } from "../i18n";
 import { caseStudyMessages } from "../i18n/case-study";
-import { layoutArchitecture } from "../lib/architecture-layout";
+import { isTree, layoutArchitecture } from "../lib/architecture-layout";
 import { describeArchitecture } from "../lib/case-study-architecture";
 import type { Architecture } from "../lib/case-studies";
 
@@ -14,8 +14,8 @@ const title = m.diagramTitle(architecture.system);
 const narrow = await layoutArchitecture(architecture, "narrow");
 // Judge the routed result, not node count: detached nodes do not create turns.
 // Moderately dense graphs and acyclic trees can still fit a single-column mobile diagram.
-const isTree = architecture.edges.length < architecture.nodes.length;
-const useNarrow = (narrow.bends <= 72 && narrow.height <= 1800) || (isTree && narrow.bends <= 128 && narrow.height <= 2100);
+const tree = isTree(architecture);
+const useNarrow = (narrow.bends <= 72 && narrow.height <= 1800) || (tree && narrow.bends <= 128 && narrow.height <= 2100);
 const wideVariant = !useNarrow ? "wide-scroll" : narrow.bends > 60 ? "wide-compact" : "wide";
 const wide = await layoutArchitecture(architecture, wideVariant);
 const layouts = [{ name: "wide", ...wide }, ...(useNarrow ? [{ name: "narrow", ...narrow }] : [])];
