@@ -341,7 +341,24 @@ for (const locale of locales) {
         .map(([, from, to]) => [nodes.get(from), nodes.get(to)]);
     };
     assert.deepEqual(edgesFor("Food Court"), foodServices.map((name) => ["food-court-ui", name]));
-    assert.deepEqual(edgesFor("Savia"), [["savia-web", "savia-backend"], ["savia-cli", "savia-backend"]]);
+    assert.deepEqual(edgesFor("Savia"), [
+      ["savia-web", "savia-backend"], ["savia-mobile", "savia-backend"], ["savia-mcp", "savia-backend"], ["savia-cli", "savia-backend"],
+    ]);
+    for (const [name, row] of byName) {
+      const circles = [...row.matchAll(/<circle\b[^>]*>/g)].map(([tag]) => ({
+        repo: attr(tag, "data-repository"), x: Number(attr(tag, "cx")), y: Number(attr(tag, "cy")),
+      }));
+      if (circles.length < 2) continue;
+      const paths = [...row.matchAll(/<path\b[^>]*\sd="M(\d+) (\d+) Q[\d.]+ [\d.]+ (\d+) (\d+)"/g)]
+        .map(([, x1, y1, x2, y2]) => ({ from: `${x1} ${y1}`, to: `${x2} ${y2}`, x1: Number(x1), x2: Number(x2) }));
+      const connected = new Set(paths.flatMap(({ from, to }) => [from, to]));
+      for (const circle of circles) {
+        assert.ok(connected.has(`${circle.x} ${circle.y}`), `${locale} ${name}: repo-map dot ${circle.repo} must be connected`);
+      }
+      for (const link of paths) {
+        assert.notEqual(link.x1, link.x2, `${locale} ${name}: repo-map link ${link.from} -> ${link.to} must cross columns`);
+      }
+    }
   });
 
   test(`${locale}: repository map accessible labels describe roles and connections`, () => {
@@ -354,7 +371,11 @@ for (const locale of locales) {
     const foodRoles = locale === "en" ? ["Identity", "Menu", "Orders", "Traceability"] : ["Identidad", "Menú", "Pedidos", "Trazabilidad"];
     assert.equal(labelFor("Food Court"), `Web: food-court-ui; ${foodServices.map((name, i) => `${foodRoles[i]}: ${name}`).join("; ")}. food-court-ui ${connects} ${foodServices.join(", ")}.`);
     const mobile = locale === "en" ? "Mobile" : "Móvil";
-    assert.equal(labelFor("Savia"), `Web: savia-web; ${mobile}: savia-mobile; API: savia-backend; MCP: savia-mcp; CLI: savia-cli. savia-web ${connects} savia-backend; savia-cli ${connects} savia-backend.`);
+    assert.equal(
+      labelFor("Savia"),
+      `Web: savia-web; ${mobile}: savia-mobile; API: savia-backend; MCP: savia-mcp; CLI: savia-cli. `
+      + `savia-web ${connects} savia-backend; savia-mobile ${connects} savia-backend; savia-mcp ${connects} savia-backend; savia-cli ${connects} savia-backend.`,
+    );
     assert.equal(labelFor("Saber Inverso"), "Web: saber-inverso");
   });
 
@@ -780,6 +801,10 @@ function assertDiagramGeometry(html, locale, slug) {
       ["x", "y", "width", "height"].map((name) => Number(attr(tag, name))));
     assert.equal(labels.length, edges.length, `${context}: one inline box per flow`);
     const nodes = diagramNodes(svg);
+    const connectedIds = new Set(edges.flatMap(({ from, to }) => [from, to]));
+    for (const node of nodes) {
+      assert.ok(connectedIds.has(node.id), `${context}: architecture node ${node.id} must appear in at least one edge`);
+    }
     const boxes = nodes.map(({ bounds }) => bounds);
     assert.ok(boxes.length >= 2 && [...boxes, ...labels].every((rect) => rect.every(Number.isFinite)), context);
     const boundary = svg.match(/<rect\b[^>]*class="arch-boundary\b[^>]*>/)[0];
@@ -799,7 +824,7 @@ function assertDiagramGeometry(html, locale, slug) {
         "studydeck-ai": [["frontend", "backend", "postgres"]],
         "roster-edge": [["frontend", "backend", "postgres"]],
         "the-knowledge-bay": [["frontend", "backend", "postgres"], ["frontend", "backend", "attachments"]],
-        savia: [["web", "backend", "postgres"], ["web", "backend", "files"], ["cli", "backend"]],
+        savia: [["web", "backend", "postgres"], ["web", "backend", "files"], ["mobile", "backend"], ["mcp", "backend"], ["cli", "backend"]],
       };
       for (const chain of chains[slug] ?? []) for (let j = 1; j < chain.length; j++) {
         assert.ok(column(chain[j - 1]) < column(chain[j]), `${context}: ${chain[j - 1]} → ${chain[j]} must advance left to right`);
@@ -843,6 +868,7 @@ test("architecture renders accessible responsive SVGs with a store and an extern
   const fixture = buildCaseFixture(t, withArchitecture("en"), {
     "writing-harness/es.md": withArchitecture("es", spanish),
     "studydeck-ai/en.md": fallback("en"), "studydeck-ai/es.md": fallback("es"),
+    "savia/en.md": fixtureSource("savia", "en"), "savia/es.md": fixtureSource("savia", "es"),
   });
   assertBuilt(fixture);
   for (const locale of locales) {
@@ -896,6 +922,17 @@ test("architecture renders accessible responsive SVGs with a store and an extern
     const connects = locale === "en" ? "connects to" : "se conecta con";
     assert.equal(attr(graphic, "aria-label"), `API: studydeck-backend; Web: studydeck-frontend. studydeck-backend ${connects} studydeck-frontend.`);
     assert.doesNotMatch(fallbackHtml, /class="case-arch"/);
+    const saviaMap = fixture.read(`${caseRoute(locale, "savia")}index.html`).match(/<figure class="case-repo-map">[\s\S]*?<\/figure>/)?.[0];
+    assert.ok(saviaMap);
+    const saviaNetworks = [...saviaMap.matchAll(/<div\b[^>]*class="map-network( map-detached)?"[^>]*>([\s\S]*?)<\/div>/g)];
+    assert.equal(saviaNetworks.length, 1, `${locale}: Savia fan-in labeled map should group into one network`);
+    assert.equal(Boolean(saviaNetworks[0][1]), false, `${locale}: Savia labeled map must have no detached network`);
+    const columns = [...saviaNetworks[0][2].matchAll(/<ul\b[^>]*class="([^"]*)"[^>]*>([\s\S]*?)<\/ul>/g)]
+      .map(([, cls, body]) => [cls, [...body.matchAll(/<span\b[^>]*class="map-name"[^>]*>([^<]+)<\/span>/g)].map(([, name]) => name)]);
+    assert.deepEqual(columns, [
+      ["map-column", ["savia-backend"]],
+      ["map-column map-branch", ["savia-web", "savia-mobile", "savia-mcp", "savia-cli"]],
+    ], `${locale}: Savia labeled map groups fan-in under savia-backend`);
   }
 });
 
@@ -1070,13 +1107,21 @@ for (const locale of locales) {
     const en = locale === "en";
     const html = read(`${path}index.html`);
     const twin = read(`${path}index.md`);
-    const stale = /in progress|in development|being built|en desarrollo|se está desarrollando|exposes no tools|no expone herramientas|does not load financial data|no carga datos financieros/i;
+    const stale = /in progress|in development|being built|en desarrollo|se está desarrollando|exposes no tools|no expone herramientas|does not load financial data|no carga datos financieros|run separately|funcionan por separado|standalone mobile interface|interfaz móvil independiente|initialization and ping|inicio y ping/i;
     for (const output of [html, twin]) assert.equal(output.match(stale)?.[0], undefined);
     assert.ok(twin.includes(en ? "- Surfaces: Web + mobile + API + MCP + CLI" : "- Interfaces: Web + móvil + API + MCP + CLI"));
     assert.ok(twin.includes(`- [savia-cli](${repoUrl("savia-cli")}) (CLI)`));
     assert.ok(twin.includes(en ? "uploads statements for import and receipts for OCR" : "sube estados de cuenta para importar y recibos para OCR"));
-    const flow = en ? "savia-cli → savia-backend (HTTP): Manages finances" : "savia-cli → savia-backend (HTTP): Gestiona finanzas";
-    assert.ok(twin.includes(`- ${flow}`));
+    const flows = en ? [
+      "savia-mobile → savia-backend (HTTP): Sends authorized requests",
+      "savia-mcp → savia-backend (HTTP): Scoped reads and proposals",
+      "savia-cli → savia-backend (HTTP): Manages finances",
+    ] : [
+      "savia-mobile → savia-backend (HTTP): Solicitudes autorizadas",
+      "savia-mcp → savia-backend (HTTP): Lecturas y propuestas",
+      "savia-cli → savia-backend (HTTP): Gestiona finanzas",
+    ];
+    for (const flow of flows) assert.ok(twin.includes(`- ${flow}`), `${locale}: missing flow ${flow}`);
     const variants = diagramSvgs(html);
     assert.equal(variants.length, 2);
     for (const svg of variants) {
@@ -1085,7 +1130,8 @@ for (const locale of locales) {
         ["auth", "external"], ["backend", "container"], ["cli", "container"], ["files", "store"],
         ["jwt-keys", "external"], ["mcp", "container"], ["mobile", "container"], ["postgres", "store"], ["web", "container"],
       ]);
-      assert.ok(svg.match(/<desc\b[^>]*>([^<]+)<\/desc>/)?.[1].split("\n").includes(flow));
+      const descLines = svg.match(/<desc\b[^>]*>([^<]+)<\/desc>/)?.[1].split("\n") ?? [];
+      for (const flow of flows) assert.ok(descLines.includes(flow), `${locale}: SVG desc missing ${flow}`);
     }
   });
 

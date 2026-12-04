@@ -159,7 +159,7 @@ export const atlasProjects = [
     stackLayers: { frontend: ["Next.js", "Expo"], backend: ["NestJS/Fastify"] },
     repositories: [repo("savia-web", "web"), repo("savia-mobile", "web", "mobile"), repo("savia-backend", "api"), repo("savia-mcp", "cli", "mcp"), repo("savia-cli", "cli", "cli", "TypeScript")],
     primaryRepository: "savia-web",
-    edges: [["savia-web", "savia-backend"], ["savia-cli", "savia-backend"]],
+    edges: [["savia-web", "savia-backend"], ["savia-mobile", "savia-backend"], ["savia-mcp", "savia-backend"], ["savia-cli", "savia-backend"]],
     cover: { shape: "sapflow", seed: 10 },
   },
   {
