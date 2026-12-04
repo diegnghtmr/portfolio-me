@@ -64,7 +64,7 @@ limitations:
   - En la suite completa pasaron 3101 pruebas, fallaron 3 y se omitió 1. Dos pruebas de OCR necesitan Tesseract, que no está instalado en la imagen ligera. Una prueba de recurrencia mensual usa el reloj del sistema, pero espera una fecha fija.
 architecture:
   system: Savia
-  caption: El servidor web y la CLI llaman a la API; la aplicación móvil y el servidor MCP funcionan por separado.
+  caption: Los clientes web, móvil, MCP y CLI llaman a la API de Fastify.
   nodes:
     - id: web
       kind: container
@@ -81,7 +81,7 @@ architecture:
       name: savia-mobile
       repo: savia-mobile
       tech: Expo / React Native
-      does: Muestra una interfaz móvil independiente
+      does: Gestiona finanzas con caché cifrada local
       col: 0
       row: 1
     - id: mcp
@@ -90,7 +90,7 @@ architecture:
       name: savia-mcp
       repo: savia-mcp
       tech: Node.js / TypeScript
-      does: Responde a inicio y ping por E/S estándar
+      does: Sirve lecturas y propuestas a asistentes
       col: 0
       row: 2
     - id: cli
@@ -146,6 +146,16 @@ architecture:
       protocol: HTTP/JSON
       verb: Envía el alta del espacio
       evidence: https://github.com/diegnghtmr/savia-web/blob/main/src/lib/onboarding-gateway.ts
+    - from: mobile
+      to: backend
+      protocol: HTTP
+      verb: Solicitudes autorizadas
+      evidence: https://github.com/diegnghtmr/savia-mobile/blob/main/README.md
+    - from: mcp
+      to: backend
+      protocol: HTTP
+      verb: Lecturas y propuestas
+      evidence: https://github.com/diegnghtmr/savia-mcp/blob/main/README.md
     - from: cli
       to: backend
       protocol: HTTP
@@ -181,10 +191,10 @@ Configurar ese espacio es una tarea aparte. La persona elige una moneda base y p
 
 ## Cómo funciona
 
-El sitio en Next.js muestra un inicio público y formularios de registro e inicio de sesión. Su servidor usa Supabase Auth para gestionar la sesión y escribe las cookies de sesión con el atributo HTTP-only. La página para configurar el espacio exige una sesión. Recoge el perfil, el nombre del espacio y las preferencias de visualización y los envía a una acción de servidor de Next.js. La acción llama a `POST /v1/onboarding` en la API de Fastify con el token de acceso de la sesión.
+El sitio en Next.js muestra un inicio público y formularios de registro e inicio de sesión. Su servidor usa Supabase Auth y escribe cookies de sesión HTTP-only. La configuración del espacio exige sesión y envía perfil, nombre y preferencias a una acción de servidor de Next.js. La acción llama a `POST /v1/onboarding` en la API de Fastify con el token de acceso.
 
 La API obtiene la identidad del usuario a partir del token. El servicio de configuración usa una sola transacción de PostgreSQL para consultar si el espacio ya existe y, en el primer uso, guardar el perfil, el espacio personal y la membresía de propietario. Si se repite la misma solicitud, devuelve los identificadores originales. La API también gestiona cuentas, movimientos y presupuestos. Calcula la próxima fecha de las [reglas de recurrencia mensual](https://github.com/diegnghtmr/savia-backend/blob/main/test/recurring/recurring-command.spec.ts#L39).
 
-El repositorio de Expo contiene la interfaz móvil. El servidor MCP se ejecuta como un proceso local separado que usa JSON-RPC por entrada y salida estándar.
+La aplicación móvil en Expo inicia sesión con Supabase Auth, envía solicitudes HTTP autorizadas a la API y guarda lecturas en caché cifrada SQLCipher. El servidor MCP usa stdio o Streamable HTTP para lecturas acotadas y propuestas pendientes revisables en web o móvil.
 
 La [CLI en TypeScript](https://github.com/diegnghtmr/savia-cli) llama a la misma API para gestionar cuentas, movimientos, transferencias, presupuestos y fondos. Ejecuta informes y escenarios, solicita exportaciones y pronósticos, sube estados de cuenta para importar y recibos para OCR, consulta al agente de Savia y gestiona permisos MCP. Resuelve el espacio y las credenciales localmente antes de enviar solicitudes.

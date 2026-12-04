@@ -7,9 +7,12 @@ interface Props { project: Project; locale: Locale; decorative?: boolean; labele
 const { project, locale, decorative = false, labeled = false } = Astro.props;
 const m = workMessages[locale];
 const { repositories, edges = [] } = project;
-// Place connected nodes in edge order so the topology does not depend on the repo list order.
+// Place connected nodes by degree (highest first, stable) so hubs sit in the left slot.
+const degree = new Map<string, number>();
+for (const name of edges.flat()) degree.set(name, (degree.get(name) ?? 0) + 1);
 const connectedNames = new Set(edges.flat());
-const names = [...new Set([...connectedNames, ...repositories.map(({ name }) => name).sort()])];
+const orderedConnected = [...connectedNames].sort((a, b) => (degree.get(b) ?? 0) - (degree.get(a) ?? 0));
+const names = [...new Set([...orderedConnected, ...repositories.map(({ name }) => name).sort()])];
 const count = names.length;
 const positions = count === 1 ? [[40, 24]]
   : count === 2 ? (repositoryByName(project, names[0]!).surface === "api" ? [[58, 24], [22, 24]] : [[22, 24], [58, 24]])
@@ -38,7 +41,28 @@ for (const [from, to] of edges) {
 const connectionText = [...connections].map(([from, to]) => m.connects(from, to.join(", "))).join("; ");
 const description = connectionText ? `${roles}. ${connectionText}.` : roles;
 const detached = repositories.filter(({ name }) => !connectedNames.has(name)).map(({ name }) => [name]);
-const networks = [...connections].map(([from, to]) => ({ columns: [[from], to], isolated: false }));
+const fanInSources = new Map<string, string[]>();
+for (const [from, to] of connections) {
+  if (to.length !== 1) continue;
+  const target = to[0]!;
+  const sources = fanInSources.get(target);
+  if (sources) sources.push(from);
+  else fanInSources.set(target, [from]);
+}
+const groupedTargets = new Set<string>();
+const networks: { columns: string[][]; isolated: boolean }[] = [];
+for (const [from, to] of connections) {
+  const target = to.length === 1 ? to[0] : undefined;
+  const sources = target ? fanInSources.get(target) : undefined;
+  if (target && sources && sources.length > 1) {
+    if (!groupedTargets.has(target)) {
+      groupedTargets.add(target);
+      networks.push({ columns: [[target], sources], isolated: false });
+    }
+  } else {
+    networks.push({ columns: [[from], to], isolated: false });
+  }
+}
 if (detached.length) networks.push({ columns: detached, isolated: true });
 const accessibility = decorative ? { "aria-hidden": "true" } as const : { role: "img", "aria-label": description } as const;
 ---

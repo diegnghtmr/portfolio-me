@@ -64,7 +64,7 @@ limitations:
   - The full suite had 3,101 passes, 3 failures, and 1 skip. Two OCR tests need Tesseract, which is absent from the slim image. One monthly recurrence test uses the real clock but expects a fixed date.
 architecture:
   system: Savia
-  caption: The web server and CLI call the API; the mobile app and MCP server run separately.
+  caption: The web, mobile, MCP, and CLI clients all call the Fastify API.
   nodes:
     - id: web
       kind: container
@@ -81,7 +81,7 @@ architecture:
       name: savia-mobile
       repo: savia-mobile
       tech: Expo / React Native
-      does: Shows a standalone mobile interface
+      does: Tracks finances with encrypted offline cache
       col: 0
       row: 1
     - id: mcp
@@ -90,7 +90,7 @@ architecture:
       name: savia-mcp
       repo: savia-mcp
       tech: Node.js / TypeScript
-      does: Handles initialization and ping over stdio
+      does: Serves scoped reads and proposals to assistants
       col: 0
       row: 2
     - id: cli
@@ -146,6 +146,16 @@ architecture:
       protocol: HTTP/JSON
       verb: Submits workspace setup
       evidence: https://github.com/diegnghtmr/savia-web/blob/main/src/lib/onboarding-gateway.ts
+    - from: mobile
+      to: backend
+      protocol: HTTP
+      verb: Sends authorized requests
+      evidence: https://github.com/diegnghtmr/savia-mobile/blob/main/README.md
+    - from: mcp
+      to: backend
+      protocol: HTTP
+      verb: Scoped reads and proposals
+      evidence: https://github.com/diegnghtmr/savia-mcp/blob/main/README.md
     - from: cli
       to: backend
       protocol: HTTP
@@ -185,6 +195,6 @@ The Next.js site serves a public home and forms for registration and sign-in. It
 
 The API derives the user's identity from the token. Its onboarding service uses one PostgreSQL transaction to read any existing setup and, on first use, save the profile, personal workspace, and owner membership. A matching retry returns the original identifiers. The API also manages accounts, ledger entries, and budgets. It computes the next date for [monthly recurring rules](https://github.com/diegnghtmr/savia-backend/blob/main/test/recurring/recurring-command.spec.ts#L39).
 
-The Expo repository provides the mobile interface. The MCP server runs as a separate local JSON-RPC process over standard input and output.
+The Expo mobile app signs in with Supabase Auth, sends authorized HTTP requests to the API, and caches supported reads in SQLCipher. The MCP server runs over stdio or Streamable HTTP for scoped reads and pending proposals reviewed in Web or Mobile.
 
 The [TypeScript CLI](https://github.com/diegnghtmr/savia-cli) calls the same API to manage accounts, transactions, transfers, budgets, and funds. It runs reports and scenarios, requests exports and forecasts, uploads statements for import and receipts for OCR, asks the Savia agent questions, and manages MCP grants. It resolves the workspace and credentials locally before sending requests.
