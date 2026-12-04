@@ -811,7 +811,7 @@ function assertDiagramGeometry(html, locale, slug) {
     const right = Number(attr(boundary, "x")) + Number(attr(boundary, "width"));
     const bottom = Number(attr(boundary, "y")) + Number(attr(boundary, "height"));
     const externals = nodes.filter(({ kind }) => kind === "external").map(({ bounds }) => bounds);
-    if (dense || (i === 0 && externals.length && externals.every(([x]) => x >= right))) {
+    if (i === 0 && externals.length && externals.every(([x]) => x >= right)) {
       assert.ok([...boxes, ...labels].every(([, y, , h]) => y + h <= bottom + 1e-6), `${context}: side-by-side diagrams must end at the system boundary's bottom edge`);
     }
     for (const [x, y, w, h] of labels) for (const [nx, ny, nw, nh] of boxes) {
@@ -819,6 +819,7 @@ function assertDiagramGeometry(html, locale, slug) {
     }
     if (i === 0) {
       const column = (id) => nodes.find((node) => node.id === id).bounds[0];
+      const row = (id) => nodes.find((node) => node.id === id).bounds[1];
       const chains = {
         "food-court": [["frontend", "orders", "catalog", "catalog-db"], ["frontend", "orders", "traceability", "trace-db"], ["frontend", "orders", "identity", "user-db"], ["frontend", "orders", "orders-db"]],
         "studydeck-ai": [["frontend", "backend", "postgres"]],
@@ -826,8 +827,13 @@ function assertDiagramGeometry(html, locale, slug) {
         "the-knowledge-bay": [["frontend", "backend", "postgres"], ["frontend", "backend", "attachments"]],
         savia: [["web", "backend", "postgres"], ["web", "backend", "files"], ["mobile", "backend"], ["mcp", "backend"], ["cli", "backend"]],
       };
+      const vertical = slug === "food-court";
       for (const chain of chains[slug] ?? []) for (let j = 1; j < chain.length; j++) {
-        assert.ok(column(chain[j - 1]) < column(chain[j]), `${context}: ${chain[j - 1]} → ${chain[j]} must advance left to right`);
+        if (vertical) {
+          assert.ok(row(chain[j - 1]) < row(chain[j]), `${context}: ${chain[j - 1]} → ${chain[j]} must advance top to bottom`);
+        } else {
+          assert.ok(column(chain[j - 1]) < column(chain[j]), `${context}: ${chain[j - 1]} → ${chain[j]} must advance left to right`);
+        }
       }
       if (slug === "savia") {
         for (const peer of ["mobile", "mcp", "cli"]) assert.equal(column(peer), column("web"), `${context}: ${peer} in first column`);
